@@ -1,0 +1,132 @@
+@page "/admin/borrows"
+@using GalleryBusiness.Entities
+@using GalleryDataAccess.Services
+@inject BorrowService BorrowService
+@inject SessionService SessionService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>Quản lý Mượn Trả | Admin</PageTitle>
+
+@if (!isAuthorized) { <div class="unauth">Không có quyền truy cập.</div> return; }
+
+<div class="page-header">
+    <div>
+        <h1>📋 Quản lý Mượn Trả</h1>
+        <p>Theo dõi tình trạng mượn sách của sinh viên</p>
+    </div>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-number">@(allRecords?.Count(r => !r.Returned) ?? 0)</div>
+        <div class="stat-label">Đang mượn</div>
+    </div>
+    <div class="stat-card overdue">
+        <div class="stat-number">@(allRecords?.Count(r => !r.Returned && r.DueDate < DateTime.Now) ?? 0)</div>
+        <div class="stat-label">Quá hạn</div>
+    </div>
+    <div class="stat-card returned">
+        <div class="stat-number">@(allRecords?.Count(r => r.Returned) ?? 0)</div>
+        <div class="stat-label">Đã trả</div>
+    </div>
+</div>
+
+<div class="filter-row">
+    <button class="filter-btn @(filter == "all" ? "active" : "")" @onclick='() => SetFilter("all")'>Tất cả</button>
+    <button class="filter-btn @(filter == "active" ? "active" : "")" @onclick='() => SetFilter("active")'>Đang mượn</button>
+    <button class="filter-btn @(filter == "overdue" ? "active" : "")" @onclick='() => SetFilter("overdue")'>Quá hạn</button>
+    <button class="filter-btn @(filter == "returned" ? "active" : "")" @onclick='() => SetFilter("returned")'>Đã trả</button>
+</div>
+
+@if (filtered == null)
+{
+    <div class="loading">Đang tải...</div>
+}
+else if (!filtered.Any())
+{
+    <div class="empty-state">Không có bản ghi nào.</div>
+}
+else
+{
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Sinh viên</th>
+                    <th>Tên sách</th>
+                    <th>Ngày mượn</th>
+                    <th>Hạn trả</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (rec, i) in filtered.Select((r, i) => (r, i + 1)))
+                {
+                    <tr class="@((!rec.Returned && rec.DueDate < DateTime.Now) ? "row-overdue" : "")">
+                        <td>@i</td>
+                        <td>
+                            <div class="user-info">
+                                <span class="user-name">@rec.User?.FullName</span>
+                                <span class="user-email">@rec.User?.Email</span>
+                            </div>
+                        </td>
+                        <td><strong>@rec.Book?.Title</strong></td>
+                        <td>@rec.BorrowDate.ToString("dd/MM/yyyy")</td>
+                        <td class="@(rec.DueDate < DateTime.Now && !rec.Returned ? "text-danger" : "")">
+                            @rec.DueDate.ToString("dd/MM/yyyy")
+                            @if (!rec.Returned && rec.DueDate < DateTime.Now)
+                            { <span class="overdue-tag">Quá hạn</span> }
+                        </td>
+                        <td>
+                            @if (rec.Returned)
+                            {
+                                <span class="status returned">✅ Đã trả</span>
+                            }
+                            else
+                            {
+                                <span class="status active">📖 Đang mượn</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<BorrowRecord>? allRecords;
+    private List<BorrowRecord>? filtered;
+    private string filter = "all";
+    private bool isAuthorized = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var session = SessionService.GetCurrentSession();
+        if (session == null) { Nav.NavigateTo("/login"); return; }
+        if (session.Role != "Admin") { isAuthorized = false; return; }
+        isAuthorized = true;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        allRecords = (await BorrowService.GetAllBorrowRecordsAsync()).ToList();
+        ApplyFilter();
+    }
+
+    private void SetFilter(string f) { filter = f; ApplyFilter(); }
+
+    private void ApplyFilter()
+    {
+        filtered = filter switch
+        {
+            "active" => allRecords?.Where(r => !r.Returned).ToList(),
+            "overdue" => allRecords?.Where(r => !r.Returned && r.DueDate < DateTime.Now).ToList(),
+            "returned" => allRecords?.Where(r => r.Returned).ToList(),
+            _ => allRecords
+        };
+    }
+}

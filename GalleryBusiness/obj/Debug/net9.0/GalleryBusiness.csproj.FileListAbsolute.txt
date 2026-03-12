@@ -1,0 +1,14 @@
+D:\1\PRN1\ass2\GalleryBusiness\bin\Debug\net9.0\GalleryBusiness.deps.json
+D:\1\PRN1\ass2\GalleryBusiness\bin\Debug\net9.0\GalleryBusiness.runtimeconfig.json
+D:\1\PRN1\ass2\GalleryBusiness\bin\Debug\net9.0\GalleryBusiness.dll
+D:\1\PRN1\ass2\GalleryBusiness\bin\Debug\net9.0\GalleryBusiness.pdb
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.csproj.AssemblyReference.cache
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.GeneratedMSBuildEditorConfig.editorconfig
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.AssemblyInfoInputs.cache
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.AssemblyInfo.cs
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.csproj.CoreCompileInputs.cache
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.dll
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\refint\GalleryBusiness.dll
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.pdb
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\GalleryBusiness.genruntimeconfig.cache
+D:\1\PRN1\ass2\GalleryBusiness\obj\Debug\net9.0\ref\GalleryBusiness.dll

@@ -1,0 +1,15 @@
+D:\1\PRN1\ass2\GalleryRepositories\bin\Debug\net9.0\GalleryRepositories.deps.json
+D:\1\PRN1\ass2\GalleryRepositories\bin\Debug\net9.0\GalleryRepositories.dll
+D:\1\PRN1\ass2\GalleryRepositories\bin\Debug\net9.0\GalleryRepositories.pdb
+D:\1\PRN1\ass2\GalleryRepositories\bin\Debug\net9.0\GalleryBusiness.dll
+D:\1\PRN1\ass2\GalleryRepositories\bin\Debug\net9.0\GalleryBusiness.pdb
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.csproj.AssemblyReference.cache
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.GeneratedMSBuildEditorConfig.editorconfig
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.AssemblyInfoInputs.cache
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.AssemblyInfo.cs
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.csproj.CoreCompileInputs.cache
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryR.3B8E7E3A.Up2Date
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.dll
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\refint\GalleryRepositories.dll
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\GalleryRepositories.pdb
+D:\1\PRN1\ass2\GalleryRepositories\obj\Debug\net9.0\ref\GalleryRepositories.dll

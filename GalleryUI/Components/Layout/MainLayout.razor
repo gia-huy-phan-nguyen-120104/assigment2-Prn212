@@ -1,0 +1,78 @@
+@inherits LayoutComponentBase
+@using GalleryDataAccess.Services
+@inject SessionService SessionService
+@inject NavigationManager Nav
+
+@if (session != null)
+{
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-icon">📚</span>
+                <span class="brand-name">Library FPT</span>
+            </div>
+
+            <div class="sidebar-user">
+                <div class="user-avatar">@(session.FullName.Length > 0 ? session.FullName[0].ToString() : "?")</div>
+                <div class="user-text">
+                    <div class="user-name-text">@session.FullName</div>
+                    <div class="user-role-badge @(session.Role == "Admin" ? "admin" : "student")">@session.Role</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                @if (session.Role == "Admin")
+                {
+                    <NavLink class="nav-item" href="/admin/books" Match="NavLinkMatch.All">
+                        <span class="nav-icon">📚</span>
+                        <span>Quản lý Sách</span>
+                    </NavLink>
+                    <NavLink class="nav-item" href="/admin/borrows">
+                        <span class="nav-icon">📋</span>
+                        <span>Quản lý Mượn Trả</span>
+                    </NavLink>
+                }
+                else
+                {
+                    <NavLink class="nav-item" href="/student/books" Match="NavLinkMatch.All">
+                        <span class="nav-icon">🔍</span>
+                        <span>Tìm &amp; Mượn Sách</span>
+                    </NavLink>
+                    <NavLink class="nav-item" href="/student/my-borrows">
+                        <span class="nav-icon">📋</span>
+                        <span>Sách Đang Mượn</span>
+                    </NavLink>
+                }
+            </nav>
+
+            <button class="btn-logout" @onclick="Logout">
+                <span>🚪</span> Đăng xuất
+            </button>
+        </aside>
+
+        <main class="main-content">
+            <div class="content-wrapper">
+                @Body
+            </div>
+        </main>
+    </div>
+}
+else
+{
+    @Body
+}
+
+@code {
+    private GalleryBusiness.Entities.User? session;
+
+    protected override void OnParametersSet()
+    {
+        session = SessionService.GetCurrentSession();
+    }
+
+    private void Logout()
+    {
+        SessionService.ClearSession();
+        Nav.NavigateTo("/login", forceLoad: true);
+    }
+}

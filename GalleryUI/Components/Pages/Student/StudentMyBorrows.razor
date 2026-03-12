@@ -1,0 +1,110 @@
+@page "/student/my-borrows"
+@using GalleryBusiness.Entities
+@using GalleryDataAccess.Services
+@inject BorrowService BorrowService
+@inject SessionService SessionService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>Sách đang mượn | Sinh viên</PageTitle>
+
+@if (!isAuthorized) { return; }
+
+<div class="page-header">
+    <div>
+        <h1>📋 Sách Đang Mượn</h1>
+        <p>Danh sách sách bạn đang mượn từ thư viện</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg))
+{
+    <div class="alert-success">✅ @successMsg</div>
+}
+
+@if (records == null)
+{
+    <div class="loading">Đang tải...</div>
+}
+else if (!records.Any())
+{
+    <div class="empty-state">
+        <div style="font-size:3rem">📭</div>
+        <p>Bạn chưa mượn cuốn sách nào.</p>
+        <a href="/student/books" class="btn-primary" style="text-decoration:none;display:inline-block;margin-top:1rem">Tìm sách để mượn</a>
+    </div>
+}
+else
+{
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Tên sách</th>
+                    <th>Tác giả</th>
+                    <th>Ngày mượn</th>
+                    <th>Hạn trả</th>
+                    <th>Tình trạng</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (rec, i) in records.Select((r, i) => (r, i + 1)))
+                {
+                    var isOverdue = !rec.Returned && rec.DueDate < DateTime.Now;
+                    <tr class="@(isOverdue ? "row-overdue" : "")">
+                        <td>@i</td>
+                        <td><strong>@rec.Book?.Title</strong></td>
+                        <td>@rec.Book?.Author</td>
+                        <td>@rec.BorrowDate.ToString("dd/MM/yyyy")</td>
+                        <td class="@(isOverdue ? "text-danger" : "")">
+                            @rec.DueDate.ToString("dd/MM/yyyy")
+                            @if (isOverdue) { <span class="overdue-tag">Quá hạn!</span> }
+                        </td>
+                        <td>
+                            @if (rec.Returned) { <span class="status returned">✅ Đã trả</span> }
+                            else if (isOverdue) { <span class="status overdue">⏰ Quá hạn</span> }
+                            else { <span class="status active">📖 Đang mượn</span> }
+                        </td>
+                        <td>
+                            @if (!rec.Returned)
+                            {
+                                <button class="btn-return" @onclick="() => ReturnBook(rec.BookID)" id="return-@rec.ID">Trả sách</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<BorrowRecord>? records;
+    private User? currentUser;
+    private string successMsg = "";
+    private bool isAuthorized = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var session = SessionService.GetCurrentSession();
+        if (session == null) { Nav.NavigateTo("/login"); return; }
+        if (session.Role != "Student") { isAuthorized = false; return; }
+        isAuthorized = true;
+        currentUser = session;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        records = (await BorrowService.GetAllUserBorrowsAsync(currentUser!.ID)).ToList();
+    }
+
+    private async Task ReturnBook(int bookId)
+    {
+        var result = await BorrowService.ReturnBookAsync(currentUser!.ID, bookId);
+        successMsg = result == "Success" ? "Trả sách thành công!" : result;
+        await LoadData();
+    }
+}

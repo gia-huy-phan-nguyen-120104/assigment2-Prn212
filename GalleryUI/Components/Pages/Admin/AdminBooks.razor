@@ -1,0 +1,240 @@
+@page "/admin/books"
+@using GalleryBusiness.Entities
+@using GalleryDataAccess.Services
+@inject BookService BookService
+@inject SessionService SessionService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>Quản lý Sách | Admin</PageTitle>
+
+@if (!isAuthorized)
+{
+    <div class="unauth">Bạn không có quyền truy cập trang này.</div>
+    return;
+}
+
+<div class="page-header">
+    <div>
+        <h1>📚 Quản lý Sách</h1>
+        <p>Quản lý toàn bộ đầu sách trong thư viện</p>
+    </div>
+    <button class="btn-primary" @onclick="OpenAddForm" id="add-book-btn">+ Thêm sách mới</button>
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg))
+{
+    <div class="alert-success">✅ @successMsg</div>
+}
+@if (!string.IsNullOrEmpty(errorMsg))
+{
+    <div class="alert-error">⚠️ @errorMsg</div>
+}
+
+@if (showForm)
+{
+    <div class="modal-overlay" @onclick="CloseForm">
+        <div class="modal-card" @onclick:stopPropagation>
+            <div class="modal-header">
+                <h2>@(editBook.ID == 0 ? "Thêm sách mới" : "Cập nhật sách")</h2>
+                <button class="btn-close" @onclick="CloseForm">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Tiêu đề *</label>
+                        <input id="book-title" class="form-input" placeholder="Tên sách" @bind="editBook.Title" />
+                    </div>
+                    <div class="form-group">
+                        <label>Tác giả *</label>
+                        <input id="book-author" class="form-input" placeholder="Tên tác giả" @bind="editBook.Author" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>ISBN *</label>
+                        <input id="book-isbn" class="form-input" placeholder="ISBN" @bind="editBook.ISBN" />
+                    </div>
+                    <div class="form-group">
+                        <label>Số lượng</label>
+                        <input id="book-quantity" type="number" min="0" class="form-input" @bind="editBook.Quantity" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Thể loại</label>
+                    <select id="book-category" class="form-input" @bind="editBook.CategoryID">
+                        <option value="">-- Chọn thể loại --</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat.ID">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Mô tả</label>
+                    <textarea class="form-input" rows="3" placeholder="Mô tả ngắn về sách..." @bind="editBook.Description"></textarea>
+                </div>
+                @if (!string.IsNullOrEmpty(formError))
+                {
+                    <div class="alert-error">⚠️ @formError</div>
+                }
+                <div class="modal-footer">
+                    <button class="btn-secondary" @onclick="CloseForm">Hủy</button>
+                    <button class="btn-primary" @onclick="SaveBook" id="save-book-btn">
+                        @(editBook.ID == 0 ? "Thêm sách" : "Lưu thay đổi")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="search-bar">
+    <input class="search-input" placeholder="🔍 Tìm kiếm theo tiêu đề, tác giả..." @bind="searchKeyword" @oninput="DoSearch" />
+</div>
+
+@if (books == null)
+{
+    <div class="loading">Đang tải...</div>
+}
+else if (!books.Any())
+{
+    <div class="empty-state">Chưa có sách nào trong thư viện.</div>
+}
+else
+{
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Tiêu đề</th>
+                    <th>Tác giả</th>
+                    <th>Thể loại</th>
+                    <th>ISBN</th>
+                    <th>SL</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (book, i) in books.Select((b, i) => (b, i + 1)))
+                {
+                    <tr>
+                        <td class="td-index">@i</td>
+                        <td class="td-title">@book.Title</td>
+                        <td>@book.Author</td>
+                        <td><span class="badge-category">@(book.Category?.Name ?? "—")</span></td>
+                        <td class="td-isbn">@book.ISBN</td>
+                        <td><strong>@book.Quantity</strong></td>
+                        <td>
+                            @if (book.Quantity > 0)
+                            {
+                                <span class="status available">Còn sách</span>
+                            }
+                            else
+                            {
+                                <span class="status out">Hết sách</span>
+                            }
+                        </td>
+                        <td class="td-actions">
+                            <button class="btn-edit" @onclick="() => OpenEditForm(book)">✏️ Sửa</button>
+                            <button class="btn-delete" @onclick="() => DeleteBook(book.ID)">🗑️ Xóa</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Book>? books;
+    private List<Category> categories = new();
+    private bool showForm = false;
+    private Book editBook = new();
+    private string searchKeyword = "";
+    private string formError = "";
+    private string successMsg = "";
+    private string errorMsg = "";
+    private bool isAuthorized = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var session = SessionService.GetCurrentSession();
+        if (session == null) { Nav.NavigateTo("/login"); return; }
+        if (session.Role != "Admin") { isAuthorized = false; return; }
+        isAuthorized = true;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        books = (await BookService.GetAllBooksWithCategoryAsync()).ToList();
+        categories = (await BookService.GetCategoriesAsync()).ToList();
+    }
+
+    private void OpenAddForm()
+    {
+        editBook = new Book();
+        formError = "";
+        showForm = true;
+    }
+
+    private void OpenEditForm(Book book)
+    {
+        editBook = new Book
+        {
+            ID = book.ID, Title = book.Title, Author = book.Author,
+            ISBN = book.ISBN, Quantity = book.Quantity,
+            CategoryID = book.CategoryID, Description = book.Description
+        };
+        formError = "";
+        showForm = true;
+    }
+
+    private void CloseForm() { showForm = false; formError = ""; }
+
+    private async Task SaveBook()
+    {
+        formError = "";
+        if (string.IsNullOrWhiteSpace(editBook.Title)) { formError = "Tiêu đề không được trống."; return; }
+        if (string.IsNullOrWhiteSpace(editBook.Author)) { formError = "Tác giả không được trống."; return; }
+        if (string.IsNullOrWhiteSpace(editBook.ISBN)) { formError = "ISBN không được trống."; return; }
+        if (editBook.Quantity < 0) { formError = "Số lượng phải >= 0."; return; }
+
+        try
+        {
+            if (editBook.ID == 0)
+                await BookService.AddBookAsync(editBook);
+            else
+                await BookService.UpdateBookAsync(editBook);
+
+            successMsg = editBook.ID == 0 ? "Thêm sách thành công!" : "Cập nhật sách thành công!";
+            showForm = false;
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            formError = ex.Message.Contains("UNIQUE") ? "ISBN đã tồn tại!" : "Có lỗi xảy ra: " + ex.Message;
+        }
+    }
+
+    private async Task DeleteBook(int id)
+    {
+        await BookService.DeleteBookAsync(id);
+        successMsg = "Đã xóa sách thành công!";
+        await LoadData();
+    }
+
+    private async Task DoSearch(ChangeEventArgs e)
+    {
+        searchKeyword = e.Value?.ToString() ?? "";
+        var all = await BookService.GetAllBooksWithCategoryAsync();
+        if (!string.IsNullOrEmpty(searchKeyword))
+            books = all.Where(b => b.Title.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase)
+                || b.Author.Contains(searchKeyword, StringComparison.OrdinalIgnoreCase)).ToList();
+        else
+            books = all.ToList();
+    }
+}

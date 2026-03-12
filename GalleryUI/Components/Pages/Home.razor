@@ -1,0 +1,15 @@
+@page "/home-redirect"
+@using GalleryDataAccess.Services
+@inject SessionService SessionService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+@code {
+    protected override void OnInitialized()
+    {
+        var session = SessionService.GetCurrentSession();
+        if (session == null) Nav.NavigateTo("/login");
+        else if (session.Role == "Admin") Nav.NavigateTo("/admin/books");
+        else Nav.NavigateTo("/student/books");
+    }
+}

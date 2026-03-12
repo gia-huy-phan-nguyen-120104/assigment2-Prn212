@@ -1,0 +1,132 @@
+@page "/student/books"
+@using GalleryBusiness.Entities
+@using GalleryDataAccess.Services
+@inject BookService BookService
+@inject BorrowService BorrowService
+@inject SessionService SessionService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>Tìm sách | Sinh viên</PageTitle>
+
+@if (!isAuthorized) { <div class="unauth">Không có quyền truy cập.</div> return; }
+
+<div class="page-header">
+    <div>
+        <h1>📚 Tìm & Mượn Sách</h1>
+        <p>Xin chào, <strong>@currentUser?.FullName</strong>! Tìm sách bạn muốn mượn.</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(successMsg))
+{
+    <div class="alert-success">✅ @successMsg</div>
+}
+@if (!string.IsNullOrEmpty(errorMsg))
+{
+    <div class="alert-error">⚠️ @errorMsg</div>
+}
+
+<div class="search-panel">
+    <input class="search-input" placeholder="🔍  Tiêu đề..." @bind="searchTitle" @bind:event="oninput" id="search-title" />
+    <input class="search-input" placeholder="✍️  Tác giả..." @bind="searchAuthor" @bind:event="oninput" id="search-author" />
+    <select class="search-input" @bind="searchCategory" id="search-category">
+        <option value="">📁 Tất cả thể loại</option>
+        @foreach (var cat in categories)
+        {
+            <option value="@cat.Name">@cat.Name</option>
+        }
+    </select>
+    <button class="btn-primary" @onclick="DoSearch" id="search-btn">Tìm kiếm</button>
+</div>
+
+@if (books == null)
+{
+    <div class="loading">Đang tải...</div>
+}
+else if (!books.Any())
+{
+    <div class="empty-state">Không tìm thấy sách phù hợp.</div>
+}
+else
+{
+    <div class="book-grid">
+        @foreach (var book in books)
+        {
+            var isBorrowed = borrowedBookIds.Contains(book.ID);
+            <div class="book-card">
+                <div class="book-cover">
+                    <span class="book-icon">📖</span>
+                </div>
+                <div class="book-info">
+                    <div class="book-category">@(book.Category?.Name ?? "Chung")</div>
+                    <h3 class="book-title">@book.Title</h3>
+                    <p class="book-author">✍️ @book.Author</p>
+                    <p class="book-isbn">ISBN: @book.ISBN</p>
+                    <div class="book-footer">
+                        <span class="qty @(book.Quantity > 0 ? "available" : "out")">
+                            @(book.Quantity > 0 ? $"Còn {book.Quantity} cuốn" : "Hết sách")
+                        </span>
+                        @if (isBorrowed)
+                        {
+                            <span class="btn-borrowed">Đang mượn</span>
+                        }
+                        else if (book.Quantity > 0)
+                        {
+                            <button class="btn-borrow" @onclick="() => BorrowBook(book.ID)" id="borrow-@book.ID">Mượn sách</button>
+                        }
+                        else
+                        {
+                            <button class="btn-borrow disabled" disabled>Hết sách</button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Book>? books;
+    private List<Category> categories = new();
+    private HashSet<int> borrowedBookIds = new();
+    private User? currentUser;
+    private string searchTitle = "", searchAuthor = "", searchCategory = "";
+    private string successMsg = "", errorMsg = "";
+    private bool isAuthorized = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var session = SessionService.GetCurrentSession();
+        if (session == null) { Nav.NavigateTo("/login"); return; }
+        if (session.Role != "Student") { isAuthorized = false; return; }
+        isAuthorized = true;
+        currentUser = session;
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        books = (await BookService.GetAllBooksWithCategoryAsync()).ToList();
+        categories = (await BookService.GetCategoriesAsync()).ToList();
+        var myBorrows = await BorrowService.GetUserBorrowsAsync(currentUser!.ID);
+        borrowedBookIds = myBorrows.Select(b => b.BookID).ToHashSet();
+    }
+
+    private async Task DoSearch()
+    {
+        books = (await BookService.SearchBooksAsync(searchTitle, searchAuthor, searchCategory)).ToList();
+    }
+
+    private async Task BorrowBook(int bookId)
+    {
+        successMsg = ""; errorMsg = "";
+        var result = await BorrowService.BorrowBookAsync(currentUser!.ID, bookId);
+        if (result == "Success")
+        {
+            successMsg = "Mượn sách thành công! Hạn trả sau 14 ngày.";
+            await LoadData();
+        }
+        else { errorMsg = result; }
+    }
+}
